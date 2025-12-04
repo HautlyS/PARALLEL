@@ -1,0 +1,69 @@
+[package]
+name = "p2p-web"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "WebAssembly P2P implementation for browser environments"
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+# Core
+serde = { workspace = true }
+serde_json = { workspace = true }
+thiserror = { workspace = true }
+
+# Crypto
+blake3 = { workspace = true }
+hex = { workspace = true }
+
+# Random (WASM compatible)
+rand = { workspace = true }
+getrandom = { workspace = true }
+
+# Quantum peer selection
+quantum-peer = { path = "../quantum-peer", default-features = false, features = ["wasm"] }
+
+# Async
+async-channel = "2.3"
+
+# Serialization for WASM
+serde-wasm-bindgen = "0.6"
+
+# WASM specific
+wasm-bindgen = { workspace = true }
+wasm-bindgen-futures = { workspace = true }
+js-sys = { workspace = true }
+web-sys = { workspace = true, features = [
+    "console",
+    "Window",
+    "Navigator",
+    "StorageManager",
+    "FileSystemDirectoryHandle",
+    "BroadcastChannel",
+    "WebSocket",
+    "BinaryType",
+    "MessageEvent",
+    "ErrorEvent",
+    "CloseEvent",
+    "RtcConfiguration",
+    "RtcPeerConnection",
+    "RtcSessionDescription",
+    "RtcSessionDescriptionInit",
+    "RtcSdpType",
+    "RtcDataChannel",
+    "RtcDataChannelInit",
+    "RtcDataChannelEvent",
+    "RtcIceCandidate",
+    "RtcIceCandidateInit",
+    "RtcPeerConnectionIceEvent",
+]}
+console_error_panic_hook = { workspace = true }
+
+[dev-dependencies]
+wasm-bindgen-test = "0.3"
+
+[features]
+default = ["console_error_panic_hook"]
+console_error_panic_hook = []

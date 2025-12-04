@@ -1,0 +1,28 @@
+[package]
+name = "quantum-p2p-app"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Quantum P2P Workspace Desktop Application"
+
+[lib]
+name = "quantum_p2p_app_lib"
+crate-type = ["lib", "cdylib", "staticlib"]
+
+[build-dependencies]
+tauri-build = { workspace = true, features = [] }
+
+[dependencies]
+p2p-core = { path = "../crates/p2p-core" }
+quantum-peer = { path = "../crates/quantum-peer" }
+
+tauri = { workspace = true, features = ["devtools"] }
+tokio = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+tracing = { workspace = true }
+tracing-subscriber = { workspace = true }
+
+[features]
+default = ["custom-protocol"]
+custom-protocol = ["tauri/custom-protocol"]

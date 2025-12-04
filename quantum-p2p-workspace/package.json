@@ -1,0 +1,42 @@
+{
+  "name": "quantum-p2p-workspace",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "dev:web": "cross-env VITE_BUILD_TARGET=web vite",
+    "dev:wasm": "pnpm build:wasm && pnpm copy:wasm && cross-env VITE_BUILD_TARGET=web vite",
+    "dev:p2p": "concurrently \"pnpm signaling\" \"pnpm dev:web\"",
+    "signaling": "node signaling-server/server.js",
+    "signaling:install": "cd signaling-server && npm install",
+    "build": "vue-tsc --noEmit && vite build",
+    "build:web": "cross-env VITE_BUILD_TARGET=web vue-tsc --noEmit && cross-env VITE_BUILD_TARGET=web vite build --base=./",
+    "build:wasm": "wasm-pack build crates/p2p-web --target web --out-dir ../../pkg",
+    "copy:wasm": "node -e \"const fs=require('fs');const path=require('path');const src='pkg';const dst='public/wasm';if(!fs.existsSync(dst))fs.mkdirSync(dst,{recursive:true});['p2p_web.js','p2p_web_bg.wasm','p2p_web.d.ts','p2p_web_bg.wasm.d.ts'].forEach(f=>{if(fs.existsSync(path.join(src,f)))fs.copyFileSync(path.join(src,f),path.join(dst,f))});console.log('WASM files copied to public/wasm')\"",
+    "build:web:full": "pnpm build:wasm && pnpm copy:wasm && pnpm build:web",
+    "preview": "vite preview",
+    "preview:web": "vite preview --outDir dist-web",
+    "tauri": "tauri",
+    "tauri:dev": "tauri dev",
+    "tauri:build": "tauri build"
+  },
+  "dependencies": {
+    "@tauri-apps/api": "^2.1.0",
+    "pinia": "^2.2.0",
+    "vue": "^3.5.0",
+    "vue-router": "^4.4.0"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "^2.1.0",
+    "@types/node": "^20.10.0",
+    "@vitejs/plugin-vue": "^5.1.0",
+    "concurrently": "^8.2.0",
+    "cross-env": "^7.0.3",
+    "typescript": "^5.6.0",
+    "vite": "^5.4.0",
+    "vite-plugin-top-level-await": "^1.6.0",
+    "vite-plugin-wasm": "^3.5.0",
+    "vue-tsc": "^2.1.0"
+  }
+}

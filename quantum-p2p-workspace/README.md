@@ -86,8 +86,8 @@ Optimizes provider selection for downloads:
 
 ```bash
 # Clone the repository
-git clone https://github.com/your-repo/quantum-p2p-workspace
-cd quantum-p2p-workspace
+git clone https://github.com/HautlyS/PARALLEL.git
+cd PARALLEL/quantum-p2p-workspace
 
 # Install frontend dependencies
 pnpm install
@@ -97,6 +97,10 @@ pnpm tauri dev
 
 # Run in web-only mode (browser)
 pnpm dev:web
+
+# Web P2P needs the signaling server (ws://localhost:8080 by default):
+pnpm signaling:install   # once: installs signaling-server deps (ws)
+pnpm dev:p2p             # signaling server + web frontend together
 ```
 
 ### Building

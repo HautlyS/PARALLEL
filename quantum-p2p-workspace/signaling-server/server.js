@@ -93,7 +93,7 @@ const server = createServer((req, res) => {
   `);
 });
 
-const wss = new WebSocketServer({ server });
+const wss = new WebSocketServer({ server, maxPayload: 1024 * 1024 });
 
 wss.on('connection', (ws) => {
   let peerId = null;
@@ -111,7 +111,7 @@ wss.on('connection', (ws) => {
   });
 
   ws.on('close', () => {
-    if (peerId) {
+    if (peerId && peers.get(peerId) === ws) {
       console.log(`[WS] Peer disconnected: ${peerId.slice(0, 8)}...`);
       
       // Remove from room
@@ -166,8 +166,21 @@ wss.on('connection', (ws) => {
   }
 
   function handleJoin(ws, msg) {
+    if (typeof msg.peer_id !== 'string' || !msg.peer_id) {
+      ws.send(JSON.stringify({ type: 'error', message: 'peer_id (string) is required' }));
+      return;
+    }
+    // Re-join on the same socket: leave the previous room first.
+    if (peerId && currentRoom && rooms.has(currentRoom)) {
+      rooms.get(currentRoom).delete(peerId);
+      if (rooms.get(currentRoom).size === 0) rooms.delete(currentRoom);
+    }
+    // A reconnect with the same peer_id replaces the stale socket;
+    // its close handler must not delete this registration (guarded above).
+    const stale = peers.get(msg.peer_id);
+    if (stale && stale !== ws) stale.close();
     peerId = msg.peer_id;
-    currentRoom = msg.room || 'default';
+    currentRoom = typeof msg.room === 'string' && msg.room ? msg.room : 'default';
     
     console.log(`[WS] Peer joined: ${peerId.slice(0, 8)}... in room: ${currentRoom}`);
     
@@ -210,32 +223,32 @@ wss.on('connection', (ws) => {
   }
 
   function handleOffer(msg) {
-    const targetWs = peers.get(msg.to);
-    if (targetWs) {
+    const targetWs = typeof msg.to === 'string' ? peers.get(msg.to) : undefined;
+    if (targetWs && targetWs.readyState === 1) {
       targetWs.send(JSON.stringify({
         type: 'offer',
         sdp: msg.sdp,
         from: peerId
       }));
-      console.log(`[WS] Offer relayed: ${peerId?.slice(0, 8)} -> ${msg.to.slice(0, 8)}`);
+      console.log(`[WS] Offer relayed: ${peerId?.slice(0, 8)} -> ${String(msg.to).slice(0, 8)}`);
     }
   }
 
   function handleAnswer(msg) {
-    const targetWs = peers.get(msg.to);
-    if (targetWs) {
+    const targetWs = typeof msg.to === 'string' ? peers.get(msg.to) : undefined;
+    if (targetWs && targetWs.readyState === 1) {
       targetWs.send(JSON.stringify({
         type: 'answer',
         sdp: msg.sdp,
         from: peerId
       }));
-      console.log(`[WS] Answer relayed: ${peerId?.slice(0, 8)} -> ${msg.to.slice(0, 8)}`);
+      console.log(`[WS] Answer relayed: ${peerId?.slice(0, 8)} -> ${String(msg.to).slice(0, 8)}`);
     }
   }
 
   function handleIceCandidate(msg) {
-    const targetWs = peers.get(msg.to);
-    if (targetWs) {
+    const targetWs = typeof msg.to === 'string' ? peers.get(msg.to) : undefined;
+    if (targetWs && targetWs.readyState === 1) {
       targetWs.send(JSON.stringify({
         type: 'ice_candidate',
         candidate: msg.candidate,
@@ -247,6 +260,7 @@ wss.on('connection', (ws) => {
   }
 
   function handleShareFile(msg) {
+    if (!peerId || !currentRoom) return;
     // Update peer's file list
     const info = peerInfo.get(peerId);
     if (info) {
@@ -273,8 +287,8 @@ wss.on('connection', (ws) => {
   }
 
   function handleRequestFile(msg) {
-    const targetWs = peers.get(msg.from_peer);
-    if (targetWs) {
+    const targetWs = typeof msg.from_peer === 'string' ? peers.get(msg.from_peer) : undefined;
+    if (targetWs && targetWs.readyState === 1) {
       targetWs.send(JSON.stringify({
         type: 'file_request',
         hash: msg.hash,
@@ -284,8 +298,8 @@ wss.on('connection', (ws) => {
   }
 
   function handleFileData(msg) {
-    const targetWs = peers.get(msg.to);
-    if (targetWs) {
+    const targetWs = typeof msg.to === 'string' ? peers.get(msg.to) : undefined;
+    if (targetWs && targetWs.readyState === 1) {
       targetWs.send(JSON.stringify({
         type: 'file_data',
         hash: msg.hash,
